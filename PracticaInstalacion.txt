@@ -1,0 +1,129 @@
+Descripción de la práctica
+Se espera que el estudiante implemente Moodle 5.2 en un entorno local usando Docker Desktop (WSL2), maria DB 11 y PhpMyAdmin, mediante la construcción personalizada de la imagen de moodle desde el repositorio oficial. La práctica se debe desarrollar en base a las siguientes actividades planteadas a continuación:
+
+REQUISITOS PREVIOS
+Instalar Docker Desktop
+Descarga: https://www.docker.com/products/docker-desktop
+Asegúrarse de tener WSL2 habilitado (Docker te lo indicará).
+Instalar git (https://github.com/git-for-windows/git/releases/download/v2.53.0.windows.3/Git-2.53.0.3-64-bit.exe)
+Verifica la instalación:
+docker --version
+docker compose version
+Crear la carpeta del proyecto:
+mkdir C:\moodle-docker
+cd C:\moodle-docker
+mkdir moodle moodledata db
+DESCARGAR MOODLE CON git:
+git clone https://github.com/moodle/moodle.git moodle
+ESTRUCTURA DE ARCHIVOS: 
+Crea dentro de C:\moodle-docker la siguiente estructura: 
+C:\moodle-docker\.env
+C:\moodle-docker\docker-compose.yml 
+C:\moodle-local\Dockerfile
+CREAR EL ARCHIVO Dockerfile
+Copiar el siguiente contenido en el archivo Dockerfile
+FROM php:8.3-apache
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y \
+    git unzip zip curl \
+    libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
+    libicu-dev libxml2-dev libzip-dev \
+    libxslt1-dev libsodium-dev \
+    default-mysql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg
+
+RUN docker-php-ext-install \
+    mysqli pdo_mysql intl zip gd soap exif opcache xsl sodium
+
+RUN a2enmod rewrite
+
+# CONFIG PHP
+RUN echo "memory_limit=512M" > /usr/local/etc/php/conf.d/moodle.ini \
+ && echo "max_execution_time=300" >> /usr/local/etc/php/conf.d/moodle.ini \
+ && echo "max_input_vars=5000" >> /usr/local/etc/php/conf.d/moodle.ini \
+ && echo "post_max_size=256M" >> /usr/local/etc/php/conf.d/moodle.ini \
+ && echo "upload_max_filesize=256M" >> /usr/local/etc/php/conf.d/moodle.ini
+
+# CLAVE: Moodle moderno usa /public
+RUN sed -i 's#/var/www/html#/var/www/html/public#g' /etc/apache2/sites-available/000-default.conf
+
+RUN mkdir -p /var/www/moodledata \
+ && chown -R www-data:www-data /var/www
+
+WORKDIR /var/www/html
+
+CREAR EL ARCHIVO docker-compose.yml
+Copiar el siguiente contenido en el archivo docker-compose.yml
+services:
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./db:/var/lib/mysql
+
+  moodle:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - db
+    ports:
+      - "${MOODLE_PORT}:80"
+    volumes:
+      - ./moodle:/var/www/html
+      - ./moodledata:/var/www/moodledata
+
+ 
+CREAR EL ARCHIVO .env
+Copiar el siguiente contenido en el archivo .env
+COMPOSE_PROJECT_NAME=moodle
+
+MOODLE_PORT=8080
+
+DB_ROOT_PASSWORD=root
+DB_NAME=moodle
+DB_USER=moodleuser
+DB_PASSWORD=moodlepass
+
+TZ=America/Guayaquil
+
+CONSTRUIR Y LEVANTAR EL ENTORNO
+Ejecutar en PowerShell:
+cd C:\moodle-docker
+docker compose build --no-cache
+docker compose up -d
+docker compose ps
+docker compose logs -f 
+INSTALACIÓN DE MOODLE
+Abrir en el navegador de la siguinete manera:
+http://localhost:8080
+Selecciona el idioma e incia el instalador
+En la sección de base de datos poner los siguintes datos:
+Tipo: MariaDB
+Servidor: db
+Base de datos: moodle
+Usuario: moodleuser
+Contraseña: moodlepass
+Puerto: 3306
+Completar la instalación y crear la cuenta de Administrador
+Recuerde incluir los siguientes resultados como parte de la práctica:
+
+Mostrar las capturas de pantalla de la Instalación de Moodle sobre Docker
+Se debe mostrar cuantas tablas se crearon en la base de datos de MariaDB una vez finalizada la instalación (usar PHPMyAdmin).
+Se debe mostrar contenedores levantados, pantallas de configuración de Moodle, pantalla final, etc.
+Se debe mostrar como quedó el sitio con la instalación de Moodle.
+Utilizar el formato del archivo adjunto para elebaorar informe de práctica de laboratorio.
+
+🏳️ Importante:
+
+Guarda en formato PDF de acuerdo a la estructura del documento adjunto. Verifica que no pase de los 10 Mb. y sube antes que finalice el plazo.
