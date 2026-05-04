@@ -1,0 +1,21 @@
+# Datos sensibles — NUNCA subir
+.env
+
+# Directorios de datos voluminosos
+db/
+moodle/
+moodledata/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Docker
+*.log
